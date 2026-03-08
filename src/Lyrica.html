@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <title>MINI MINECRAFT LYRICA - Elian</title>
+    <link rel="stylesheet" href="Lyrica.css">
+</head>
+<body>
+
+<div id="map-container">
+    <div id="map-grid"></div>
+</div>
+
+<div id="stage">
+    <h1>MINI MINECRAFT LYRICA</h1>
+    <img>
+    <div id="output"></div>
+    
+    <input id="input" type="text" placeholder="Escriu la teva acció..."> 
+    <button>ENTER</button>
+</div>
+
+
+<script>
+
+//          MAPA DE MINI MINECRAFT (5x5)
+
+//  [ 0 ] Fortalesa  [ 1 ] Prat       [ 2 ] Taula Craf. [ 3 ] Jungla    [ 4 ] Muntanya
+//  [ 5 ] Oceà       [ 6 ] Pantà      [ 7 ] Bosc (Pals) [ 8 ] Tundra    [ 9 ] Savana
+//  [10] P. Nether   [11] Cova       [12] SPAWN (Inici)[13] Poble     [14] Mina (Pedra)
+//  [15] Bambú       [16] Bedolls     [17] Barranc      [18] Platja     [19] Girasols
+//  [20] P. End      [21] Bolets      [22] Riu          [23] Bosc Fosc  [24] L'END (Drac)
+
+// Nord: -5 | Sud: +5 | Est: +1 | Oest: -1
+
+// Noms curts 
+var map = [];
+map[0] = "Fortalesa";
+map[1] = "Prat";
+map[2] = "Taula Crafteig";
+map[3] = "Jungla";
+map[4] = "Muntanya";
+map[5] = "Oceà";
+map[6] = "Pantà";
+map[7] = "Bosc";
+map[8] = "Tundra";
+map[9] = "Savana";
+map[10] = "Portal Nether";
+map[11] = "Cova";
+map[12] = "Spawn";
+map[13] = "Poble";
+map[14] = "Mina";
+map[15] = "Bambú";
+map[16] = "Bedolls";
+map[17] = "Barranc";
+map[18] = "Platja";
+map[19] = "Girasols";
+map[20] = "Portal End";
+map[21] = "Bolets";
+map[22] = "Riu";
+map[23] = "Bosc Fosc";
+map[24] = "L'END";
+
+// Descripcions llargues per al output
+var mapDesc = [
+    "Ets a la Fortalesa del Nether. Un Blaze et vigila de prop!",
+    "Ets en un Prat. Hi ha una vaca pasturant, potser et dona cuir.",
+    "Ets a la Taula de Crafteig. Aquí es fabrica tot.",
+    "Ets a la Jungla espessa.",
+    "Ets a la Muntanya gelada.",
+    "Ets a l'Oceà profund.",
+    "Ets al Pantà tèrbol.",
+    "Ets al Bosc de Roures. Hi ha pals de fusta per tot el terra.",
+    "Ets a la Tundra nevada.",
+    "Ets a la Savana.",
+    "Ets davant del Portal del Nether. Sembla apagat.",
+    "Ets en una Cova fosca.",
+    "Ets al Spawn. El centre del món.",
+    "Ets al Poble. Pots intercanviar objectes amb els vilatans.",
+    "Ets a la Mina abandonada. Hi ha pedrenyal per terra.",
+    "Ets en una zona de bambú.",
+    "Ets en un bosc de bedolls blancs.",
+    "Ets en un barranc profund.",
+    "Ets a la platja de sorra davant l'oceà.",
+    "Ets en un camp ple de gira-sols.",
+    "Ets davant del Portal de l'End. Està buit.",
+    "Ets en una illa de bolets gegants.",
+    "Ets a la riba d'un riu cabalós.",
+    "Ets en un bosc fosc i tancat.",
+    "L'END. El Drac de l'End vol destruir-te!"
+];
+
+//Mostra visualment on ets
+var images = [];
+images[0] = "FortalesaNether.png"; 
+images[1] = "Vaca.png"; 
+images[2] = "Taula.png"; 
+images[3] = "Jungla.png"; 
+images[4] = "Muntanya.png";
+images[5] = "Ocea.png"; 
+images[6] = "Pantà.png"; 
+images[7] = "Bosc.png"; 
+images[8] = "Tundra.png"; 
+images[9] = "Savana.png";
+images[10] = "PortalNether.png"; 
+images[11] = "Cova.png"; 
+images[12] = "Spawn.png"; 
+images[13] = "Poble.png"; 
+images[14] = "Mina.png";
+images[15] = "Bambu.png"; 
+images[16] = "Bedolls.png"; 
+images[17] = "Barranc.png"; 
+images[18] = "Platja.png"; 
+images[19] = "Girasols.png";
+images[20] = "PortalEnd.png"; 
+images[21] = "Bolets.png"; 
+images[22] = "Riu.png"; 
+images[23] = "BoscFosc.png"; 
+images[24] = "Drac.png";
+
+var items = ["pals", "pedrenyal", "cuir"];
+var itemLocations = [7, 14, 1]; 
+var itemsIknow = ["pic", "pals", "espasa", "pedrenyal", "bara", "ulls", "cuir", "armadura"];
+var backpack = [];
+var portalNetherObert = false;
+var portalEndObert = false;
+var mapLocation = 12; 
+var gameMessage = "Benvingut! Puja al nord per buscar pals al bosc.";
+var actionsIKnow = ["nord", "est", "sud", "oest", "agafar", "usar", "tirar"];
+
+//Ponts de conexió entre html i javascript - (zona de text, quadre escriptura, enter, foto, dibuix 5x5)
+var output = document.querySelector("#output");
+var input = document.querySelector("#input");
+var button = document.querySelector("button");
+var image = document.querySelector("img");
+var mapGrid = document.querySelector("#map-grid");
+
+//Fa que amb la tecla enter poguem fer l'acció
+button.addEventListener("click", clickHandler, false);
+input.addEventListener("keypress", function(e) { if(e.key === "Enter") clickHandler(); });
+
+//S'encarrega d'actualitzar la pantalla
+render();
+
+// --- FUNCIONS ---
+function drawMap() {
+    mapGrid.innerHTML = "";
+    var counter = 0;
+    for (var r = 0; r < 5; r++) {
+        var rowDiv = document.createElement("div");
+        rowDiv.className = "map-row";
+        for (var c = 0; c < 5; c++) {
+            var cellDiv = document.createElement("div");
+            cellDiv.className = "map-cell";
+            if (counter === mapLocation) {
+                cellDiv.classList.add("current-location");
+            }
+            // --- CANVI: Mostrem el nom en lloc del número ---
+            cellDiv.innerText = map[counter];
+            // ------------------------------------------------
+            rowDiv.appendChild(cellDiv);
+            counter++;
+        }
+        mapGrid.appendChild(rowDiv);
+    }
+}
+
+function clickHandler() { playGame(); }
+
+function playGame() {
+    var playersInput = input.value.toLowerCase().trim();
+    var action = "";
+    var item = "";
+    gameMessage = "";
+
+//Fa que entengui les accións
+    for(var i=0; i < actionsIKnow.length; i++) {
+        if(playersInput.indexOf(actionsIKnow[i]) !== -1) {
+            //aixo fa que no confongui est amb oest
+            if(actionsIKnow[i] === "est" && playersInput.indexOf("oest") !== -1) continue;
+            action = actionsIKnow[i];
+            break;
+        }
+    }
+
+//Fa que entengui els items (objectes)
+    for(var i=0; i < itemsIknow.length; i++) {
+        if(playersInput.indexOf(itemsIknow[i]) !== -1) {
+            item = itemsIknow[i];
+            break;
+        }
+    }
+
+    // --- SISTEMA DE PISTES ---
+    //Si a la mochila tens X, i als items encara hi ha X, ves a "X".
+    var hint = "";
+    if (backpack.indexOf("pals") === -1 && items.indexOf("pals") !== -1) hint = "Pista: Ves al Bosc (nord) a per pals.";
+    else if (backpack.indexOf("pals") !== -1 && items.indexOf("pic") === -1) hint = "Pista: Usa els pals a la Taula de Crafteig.";
+    else if (backpack.indexOf("pic") !== -1 && items.indexOf("espasa") === -1) hint = "Pista: Porta el pic al Poble per aconseguir l'espasa.";
+    //Si tens espasa i el portal de nether no esta obert i no tens pedrenyal, ves a X 
+    else if (backpack.indexOf("espasa") !== -1 && !portalNetherObert && backpack.indexOf("pedrenyal") === -1) hint = "Pista: Busca pedrenyal a la Mina (oest).";
+    else if (backpack.indexOf("pedrenyal") !== -1 && !portalNetherObert) hint = "Pista: Usa el pedrenyal al Portal del Nether (casella 10).";
+    else if (portalNetherObert && items.indexOf("bara") !== -1) hint = "Pista: Entra al Nether (est) i usa l'espasa amb el Blaze.";
+
+    switch(action) {
+    //Calcula el límit del mapa i si ha algun portal bloquejat 
+        case "nord": 
+            if (mapLocation >= 5) { mapLocation -= 5; } 
+            else { gameMessage = "Límit nord."; }
+            break;
+        case "est": 
+            if (mapLocation % 5 != 4) {
+                if (mapLocation === 10 && !portalNetherObert) {
+                    gameMessage = "El portal està apagat. Usa el pedrenyal.";
+                } else { mapLocation += 1; }
+            } else { gameMessage = "Límit est."; }
+            break;
+        case "oest": 
+            if (mapLocation % 5 != 0) { mapLocation -= 1; } 
+            else { gameMessage = "Límit oest."; }
+            break;
+        case "sud": 
+            if (mapLocation === 20 && !portalEndObert) {
+                gameMessage = "El portal de l'End està tancat. Necessites els ulls.";
+            } else if (mapLocation === 20 && portalEndObert) {
+                mapLocation = 24; 
+            } else if (mapLocation < 20) {
+                mapLocation += 5;
+            } else { gameMessage = "Límit sud."; }
+            break;
+        case "agafar": 
+            var itemIndex = items.indexOf(item); //items.indexOf(item) mira si l'objecte existeix
+            //Ens diu que si itemLocations esta al mateix lloc que maplocations, fa X 
+            if (itemIndex !== -1 && itemLocations[itemIndex] === mapLocation) {
+                backpack.push(item);//Posa el item a la mochilla
+                items.splice(itemIndex, 1); //Elimina l'item
+                itemLocations.splice(itemIndex, 1); //Elimina la referencia de la seva ubicació
+                gameMessage = "Has agafat: " + item;
+            } else { gameMessage = "No hi ha res per agafar."; }
+            break;
+        case "usar": useItem(item); break; //Crida a useItem que ja s'encarrega de aixó
+        default: gameMessage = "No entenc aquesta comanda. " + hint;
+    }
+    render();
+}
+
+function useItem(item){
+    //Tens l'objecte?
+    var bIndex = backpack.indexOf(item);
+    if(bIndex === -1 && item !== "") {
+        gameMessage = "No tens '" + item + "' a la motxilla.";
+        return;
+    }
+    switch(item) {
+        case "pals":
+            if(mapLocation === 2) {  // Si estàs a la Taula de Crafteig
+                gameMessage = "Has fabricat un pic!";
+                items.push("pic"); itemLocations.push(2); //Crea un pic a la posició 2
+                backpack.splice(bIndex, 1); //Gasta els pals i desapareixen
+            } else { gameMessage = "Ves a la taula (casella 2)."; }
+            break;
+        case "pic":
+            if (mapLocation === 13) { // Si estas amb l'aldeano X
+                gameMessage = "Has aconseguit l'espasa!";
+                items.push("espasa"); itemLocations.push(13); //Crea una espasa a la posició 13
+                backpack.splice(bIndex, 1); //Gasta el pic i desapareixen
+            } else { gameMessage = "No serveix aquí."; }
+            break;
+        case "cuir":
+            if (mapLocation === 2) { //Si estas amb les vaques
+                gameMessage = "Has fabricat l'armadura!";
+                items.push("armadura"); itemLocations.push(2); //Crea armadura a la posició 2
+                backpack.splice(bIndex, 1);
+            } else { gameMessage = "Ves a la taula."; }
+            break;
+        case "pedrenyal":
+            if (mapLocation === 10) { //Si estas al portal
+                gameMessage = "Portal Nether obert!";
+                portalNetherObert = true; //Obres el portal
+                backpack.splice(bIndex, 1); //Gastes el pedrenyal
+            } else { gameMessage = "No pots encendre res aquí."; }
+            break;
+        case "espasa":
+            if (mapLocation === 0) {
+                gameMessage = "Has derrotat el Blaze! Tens la bara.";
+                items.push("bara"); itemLocations.push(0);//Crea bara en la posició 0
+            } else if (mapLocation === 24) { //Si estas amb el drac
+                if (backpack.indexOf("armadura") !== -1) { //Si tens armadura
+                    gameMessage = "🏆 VICTORIA! Has matat el Drac!🏆";
+                    button.disabled = true; //Desactiva el botó perque ja as guanyat
+                } else { gameMessage = "Sense armadura el drac t'ha derrotat!"; }
+            } else { gameMessage = "Mous l'espasa."; }
+            break;
+        case "bara":
+            if (mapLocation === 2) { //Si estas a la taula
+                gameMessage = "Has fabricat els Ulls de l'End!";
+                items.push("ulls"); itemLocations.push(2); //Fabriques ulls a la posició 2
+                backpack.splice(bIndex, 1); //Gastes la bara
+            } else { gameMessage = "Ves a la taula."; } // si no estas a la taula, "Ves a la taula"
+            break;
+        case "ulls":
+            if (mapLocation === 20) { //Si estas al portal 
+                gameMessage = "Portal activat! Ves al sud.";
+                portalEndObert = true; //El portal ja esta obert
+                backpack.splice(bIndex, 1); //Gastes els ulls
+            } else { gameMessage = "No fan res aquí."; } // Si no estas en ell "Missatge"
+            break;
+    }
+}
+
+function render() {
+    drawMap(); //Dibuixa el 5x5
+    
+    output.innerHTML = "<strong>ESTÀS A:</strong> " + mapDesc[mapLocation];
+    image.src = images[mapLocation]; //Canvia la foto depenen del mapLocation ex: 12 spawn
+//Si hi han items al lloc segons si el ItemsLocation coincideix amb mapLocation, guarda el nom a itemsHere
+    var itemsHere = "";
+    for (var i = 0; i < itemLocations.length; i++) {
+        if (mapLocation === itemLocations[i]) {
+            itemsHere += "<br> <strong>Trobat: " + items[i] + "</strong>";
+        }
+    }
+    output.innerHTML += (itemsHere || "<br>No hi ha res al terra.");
+    output.innerHTML += "<br><br><em>" + gameMessage + "</em>";
+    output.innerHTML += "<br><br><span style='color: #55FFFF;'> INVENTARI:</span> " + (backpack.length ? backpack.join(", ") : "Buit");
+    output.innerHTML += "<br><span style='color: #FFAA00;'> ACCIONS:</span> nord, sud, est, oest, agafar, usar";
+    input.value = "";
+    input.focus();
+}
+</script>
+</body>
+</html>
